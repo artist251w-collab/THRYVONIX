@@ -1,20 +1,29 @@
 {
-  "name": "recart",
+  "name": "anuj-pandey-portfolio",
   "private": true,
   "version": "1.0.0",
   "type": "module",
-  "description": "ReCart - Sell your old gadgets for instant cash and buy certified refurbished devices (a Cashify-style re-commerce web app)",
+  "description": "Single-file personal portfolio for Anuj Kumar Pandey",
   "scripts": {
-    "dev": "vite --host 0.0.0.0",
+    "dev": "python3 server.py --port 3000",
     "build": "tsc -b && vite build",
-    "preview": "vite preview --host 0.0.0.0",
-    "typecheck": "tsc -b --noEmit"
+    "preview": "python3 server.py --port 3000",
+    "typecheck": "tsc -b --noEmit",
+    "start": "python3 server.py --port 3000",
+    "build:cinematic": "node scripts/embed-cinematic.mjs",
+    "test:cinematic": "node tests/test_cinematic.mjs",
+    "test:robot": "node tests/test_robot_audio.mjs",
+    "test:robot3d": "node tests/test_robot_3d.mjs",
+    "test:health": "node tests/test_site_health.mjs",
+    "test:entry": "node tests/test_entry_display.mjs"
   },
   "dependencies": {
+    "gsap": "^3.14.2",
     "lucide-react": "^0.474.0",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
-    "react-router-dom": "^7.6.0"
+    "react-router-dom": "^7.6.0",
+    "three": "^0.180.0"
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.1.0",
@@ -24,6 +33,8 @@
     "@vitejs/plugin-react": "^5.1.4",
     "tailwindcss": "^4.1.0",
     "typescript": "~5.8.3",
-    "vite": "^7.3.5"
+    "vite": "^7.3.5",
+    "esbuild": "^0.25.12",
+    "playwright": "^1.65.2"
   }
 }
