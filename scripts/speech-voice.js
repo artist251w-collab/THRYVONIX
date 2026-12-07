@@ -48,6 +48,7 @@ export function initSpeechVoice() {
     if (
       selection !== "male" &&
       selection !== "default" &&
+      available.length > 0 &&
       !available.some((v) => v.voiceURI === selection)
     )
       selection = "male";
@@ -75,6 +76,9 @@ export function initSpeechVoice() {
         utterance.voice = voice;
         utterance.lang = voice.lang;
       } else utterance.lang = "en-IN";
+      const volume =
+        Number(document.querySelector("#effects-volume")?.value ?? 35) / 100;
+      utterance.volume = Math.max(0, Math.min(1, volume));
       utterance.rate = 0.95;
       utterance.pitch = 1;
       return utterance;

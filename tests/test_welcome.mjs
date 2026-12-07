@@ -31,6 +31,7 @@ try {
     reducedMotion = "no-preference",
     speech = true,
     volume = 0.35,
+    noAudio = false,
   } = {}) {
     const p = await browser.newPage({
       viewport: { width: 1280, height: 900 },
@@ -41,8 +42,14 @@ try {
       r.fulfill({ status: 200, contentType: "video/webm", body: fixture }),
     );
     await p.addInitScript(
-      ({ speech, volume }) => {
+      ({ speech, volume, noAudio }) => {
         localStorage.setItem("ap-effects-volume", String(volume));
+        if (noAudio)
+          window.AudioContext = class {
+            constructor() {
+              throw new Error("No Web Audio");
+            }
+          };
         window.welcomes = [];
         window.spokenOverVideo = false;
         window.SpeechSynthesisUtterance = class {
@@ -63,7 +70,11 @@ try {
                   ];
                 },
                 speak(u) {
-                  welcomes.push({ text: u.text, voice: u.voice?.name });
+                  welcomes.push({
+                    text: u.text,
+                    voice: u.voice?.name,
+                    volume: u.volume,
+                  });
                   spokenOverVideo ||=
                     !document.querySelector("#intro").hidden ||
                     document.querySelector("#intro-video").hasAttribute("src");
@@ -74,7 +85,7 @@ try {
             : undefined,
         });
       },
-      { speech, volume },
+      { speech, volume, noAudio },
     );
     await p.goto(process.env.PORTFOLIO_TEST_URL || "http://localhost:3000");
     return p;
@@ -127,6 +138,58 @@ try {
     "Reduced-motion immediate entry waits for audio",
   );
   await reduced.close();
+  const loud = await make({ volume: 1 });
+  await loud.locator("#intro-skip").click();
+  await loud.waitForFunction(() => welcomes.length === 1);
+  ok(
+    await loud.evaluate(() => welcomes[0].volume === 1),
+    "Welcome can use full volume without half-volume cap",
+  );
+  ok(
+    (await loud.locator("#effects-volume").getAttribute("max")) === "100",
+    "Volume slider reaches 100 percent",
+  );
+  await loud.locator(".upper-robot-talk").click();
+  await loud.locator("#robot-test-voice").click();
+  ok(
+    await loud.evaluate(
+      () =>
+        welcomes.at(-1).text.includes("browser voice is ready") &&
+        welcomes.at(-1).volume === 1,
+    ),
+    "Test Voice works without AI at full volume",
+  );
+  await loud.locator("#robot-slide-close").click();
+  await loud.locator("#effects-volume").evaluate((n) => {
+    n.value = "25";
+    n.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  await loud.locator("#guide-launcher").click();
+  await loud.locator("#guide-input").fill("What skills does Anuj have?");
+  await loud.locator("#guide-form").evaluate((f) => f.requestSubmit());
+  await loud.waitForFunction(() => welcomes.at(-1).text.includes("HTML"));
+  ok(
+    await loud.evaluate(() => welcomes.at(-1).volume === 0.25),
+    "Floating chat automatically speaks after entry and follows shared volume",
+  );
+  await loud.locator("#guide-close").click();
+  await loud.locator(".upper-robot-talk").click();
+  await loud.locator("#robot-test-voice").click();
+  ok(
+    await loud.evaluate(() => welcomes.at(-1).volume === 0.25),
+    "Robot follows lower volume too",
+  );
+  await loud.close();
+  const speechOnly = await make({ noAudio: true });
+  await speechOnly.locator("#intro-skip").click();
+  await speechOnly.waitForFunction(() => welcomes.length === 1);
+  ok(
+    await speechOnly.evaluate(
+      () => welcomes[0].text === "Welcome to THRYVONIX.",
+    ),
+    "Browser speech works even if Web Audio fails",
+  );
+  await speechOnly.close();
   const silent = await make({ volume: 0 });
   await silent.locator("#intro-skip").click();
   await silent.locator("#intro").waitFor({ state: "hidden" });

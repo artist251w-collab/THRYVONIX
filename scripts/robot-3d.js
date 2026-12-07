@@ -567,7 +567,7 @@ export function initRobotConversation(audio) {
       } else {
         aiMode = false;
         updateMode(
-          "AI service is not configured. You can still talk with the local portfolio guide.",
+          "AI service is not configured: deploy the Cloudflare Worker and set AI_API_URL in index.html. Local portfolio answers and browser voice still work.",
         );
       }
     } catch {
@@ -704,10 +704,9 @@ export function initRobotConversation(audio) {
     if (version !== requestVersion || !dialog.open) return;
     append(role, response);
     audio.speak(response);
-    status.textContent =
-      audio.enabled && audio.voiceEnabled
-        ? "Reply ready. Voice playback depends on your browser."
-        : "Reply ready. Sound may be blocked by your browser; check the volume or restart the experience.";
+    status.textContent = audio.voiceEnabled
+      ? "Reply ready. Voice playback depends on your browser."
+      : "Reply ready. Sound may be blocked by your browser; check the volume or restart the experience.";
   }
   form.addEventListener("submit", (e) => {
     e.preventDefault();
@@ -719,9 +718,22 @@ export function initRobotConversation(audio) {
     .forEach((b) =>
       b.addEventListener("click", () => reply(b.dataset.robotPrompt)),
     );
+  const testVoice = document.querySelector("#robot-test-voice");
+  testVoice.disabled = !(
+    window.speechSynthesis && window.SpeechSynthesisUtterance
+  );
+  testVoice.addEventListener("click", async () => {
+    await audio.enableVoice();
+    audio.stopSpeech();
+    audio.speak("Welcome to THRYVONIX. Your browser voice is ready.");
+    status.textContent =
+      audio.volume === 0
+        ? "Volume is zero. Increase Voice & sound volume, then tap Test Voice again."
+        : "Voice test requested. If silent, check device media volume and browser sound permissions. No AI connection is needed.";
+  });
   voice.disabled = !(window.speechSynthesis && window.SpeechSynthesisUtterance);
   voice.addEventListener("click", async () => {
-    if (audio.enabled && audio.voiceEnabled) {
+    if (audio.voiceEnabled) {
       document.querySelector("#robot-voice").click();
       voice.textContent = "ENABLE ROBOT VOICE";
       voice.setAttribute("aria-pressed", "false");
@@ -730,20 +742,16 @@ export function initRobotConversation(audio) {
       return;
     }
     await audio.enableVoice();
-    voice.textContent =
-      audio.enabled && audio.voiceEnabled
-        ? "ROBOT VOICE ON"
-        : "ENABLE ROBOT VOICE";
-    voice.setAttribute(
-      "aria-pressed",
-      String(audio.enabled && audio.voiceEnabled),
-    );
-    status.textContent = audio.enabled
+    voice.textContent = audio.voiceEnabled
+      ? "ROBOT VOICE ON"
+      : "ENABLE ROBOT VOICE";
+    voice.setAttribute("aria-pressed", String(audio.voiceEnabled));
+    status.textContent = audio.voiceEnabled
       ? "Voice enabled. Ask a question or touch a sensor."
       : "Audio is unavailable. You can still type to the robot.";
   });
   addEventListener("sensory:change", () => {
-    const on = audio.enabled && audio.voiceEnabled;
+    const on = audio.voiceEnabled;
     voice.textContent = on ? "ROBOT VOICE ON" : "ENABLE ROBOT VOICE";
     voice.setAttribute("aria-pressed", String(on));
   });

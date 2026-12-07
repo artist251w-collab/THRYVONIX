@@ -13,6 +13,7 @@ export function initInteractionAudio() {
     compressor,
     enabled = false,
     voice = false,
+    speechEnabled = false,
     volume = 0.35,
     version = 0,
     lastTap = -1000,
@@ -23,7 +24,7 @@ export function initInteractionAudio() {
   try {
     const saved = localStorage.getItem("ap-effects-volume");
     if (saved !== null && Number.isFinite(Number(saved)))
-      volume = Math.max(0, Math.min(0.7, Number(saved)));
+      volume = Math.max(0, Math.min(1, Number(saved)));
   } catch {}
   slider.value = String(Math.round(volume * 100));
   $("#effects-volume-value").textContent = Math.round(volume * 100) + "%";
@@ -246,14 +247,17 @@ export function initInteractionAudio() {
   function speak(text) {
     if (
       !voice ||
-      !canPlay() ||
-      !("speechSynthesis" in window) ||
-      speechSynthesis.speaking
+      !speechEnabled ||
+      document.hidden ||
+      volume <= 0 ||
+      !window.speechSynthesis ||
+      !window.SpeechSynthesisUtterance
     )
       return;
+    stopSpeech();
     const u = new SpeechSynthesisUtterance(text);
     window.thryvonixSpeech?.apply(u);
-    u.volume = Math.min(0.5, volume);
+    u.volume = volume;
     ownSpeech = u;
     u.onstart = () =>
       window.dispatchEvent(
@@ -267,11 +271,20 @@ export function initInteractionAudio() {
         );
       }
     };
-    speechSynthesis.speak(u);
+    try {
+      speechSynthesis.resume?.();
+      speechSynthesis.speak(u);
+    } catch {
+      ownSpeech = null;
+      sayStatus(
+        "Voice playback is unavailable. Try Test Voice or type instead.",
+      );
+    }
   }
   async function setEnabled(next) {
     const current = ++version;
     enabled = next;
+    speechEnabled = next;
     update();
     if (!next) {
       stopAll();
@@ -308,7 +321,7 @@ export function initInteractionAudio() {
     b.addEventListener("click", () => setEnabled(!enabled)),
   );
   slider.addEventListener("input", () => {
-    volume = Math.max(0, Math.min(0.7, Number(slider.value) / 100));
+    volume = Math.max(0, Math.min(1, Number(slider.value) / 100));
     $("#effects-volume-value").textContent = Math.round(volume * 100) + "%";
     if (master && enabled)
       master.gain.setTargetAtTime(volume, context.currentTime, 0.02);
@@ -394,7 +407,7 @@ export function initInteractionAudio() {
       return volume;
     },
     get voiceEnabled() {
-      return voice;
+      return voice && speechEnabled;
     },
     status: sayStatus,
   };
