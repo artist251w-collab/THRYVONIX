@@ -1,11 +1,17 @@
 /* User-supplied, remotely hosted video intro. No claim of a local video copy.
    The robot, car-photo motion and optional sensory audio remain independent. */
+import { createAIClient } from "./ai-client.js";
+import { initSpeechVoice } from "./speech-voice.js";
 import * as THREE from "three";
 import { gsap } from "gsap";
 import { initDisplayMode } from "./display-mode.js";
 import { initBackgroundVideo } from "./background-video.js";
 import { initInteractiveExperience } from "./robot-experience.js";
 import { initRobotConversation } from "./robot-3d.js";
+window.thryvonixAI = createAIClient(
+  typeof AI_API_URL === "string" ? AI_API_URL : "",
+);
+initSpeechVoice();
 const sensory = initInteractiveExperience();
 initRobotConversation(sensory);
 

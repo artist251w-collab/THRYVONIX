@@ -1,6 +1,6 @@
 # THRYVONIX — Play · Explore · Conquer
 
-A cinematic portfolio with a black-and-blood-red theme, a linked video introduction, the supplied interactive robot photograph and a separate voice/text Talk Lounge, the supplied THRYVONIX emblem, six interactive math games, and a conversational guide. All website HTML, CSS, JavaScript, illustrations, and icons remain in **`index.html`**. No build or installation is required to open the deployed page. Three.js and GSAP are bundled inline; the introduction and background videos are hosted externally at the user-provided URL. No runtime script CDN, external font, game library, or external 3D asset is needed. The optional **`server.py`** adds a secure, server-side AI connection without putting secret API keys in the browser.
+A cinematic portfolio with a black-and-blood-red theme, a linked video introduction, the supplied interactive robot photograph and a separate voice/text Talk Lounge, the supplied THRYVONIX emblem, six interactive math games, and a conversational guide. All website HTML, CSS, JavaScript, illustrations, and icons remain in **`index.html`**. No build or installation is required to open the deployed page. Three.js and GSAP are bundled inline; the introduction and background videos are hosted externally at the user-provided URL. No runtime script CDN, external font, game library, or external 3D asset is needed. The optional **`worker/`** connects both chat panels to Cloudflare Workers AI without API keys in the browser or repository.
 
 
 ## Brand and repository
@@ -21,7 +21,32 @@ python3 server.py --port 3000
 
 The server binds to `0.0.0.0`, serves the portfolio, and exposes relative `/api/assistant` routes. The preview works behind the Arena proxy; the browser never calls localhost to reach another service. No installation or build is required for this command.
 
-You can also open `index.html` directly or use any static host. The entire portfolio, games, and **local** guide work without the optional server. Public chat requires HTTP(S), Firebase connectivity, an enabled database, and appropriate rules. AI mode requires the optional server or equivalent API routes on your host. The optional `npm run build` still produces a Vite static build; copy personal media beside `dist/index.html`, and supply the AI API routes separately when deploying that static build.
+You can also open `index.html` directly or use any static host. The entire portfolio, games, and **local** guide work without the optional server. Public chat requires HTTP(S), Firebase connectivity, an enabled database, and appropriate rules. AI mode uses the separately deployed Cloudflare Worker described below. The optional `npm run build` produces a Vite static build; copy personal media beside `dist/index.html` if needed. The legacy Python AI routes are retained for historical server tests, but neither chat panel calls them.
+
+## Free-plan AI on GitHub Pages (phone setup)
+
+**[Simple phone deployment instructions → worker/README.md](worker/README.md)**
+
+1. Create a Cloudflare Worker on the Free plan. Paste `worker/src/index.js` into its dashboard editor.
+2. Add a **Workers AI** binding named **AI**, then deploy. No API key is needed.
+3. Copy your actual HTTPS `workers.dev` URL. Edit just this setting near the top of `index.html`:
+   ```js
+   const AI_API_URL = ""; // Paste your deployed Worker base URL here.
+   ```
+4. Publish the changed HTML through GitHub Pages. Open the site, choose **Talk to Robot → Connect AI**, or open the separate **AI Chat** bubble.
+
+The URL is deliberately blank in this repository: **no Worker has been deployed or live inference verified here**. Until configured, unavailable, or after quota exhaustion, both panels honestly fall back to the local portfolio guide. Nothing secret belongs in this setting. The Python preview server is not required on Pages.
+
+The Worker allows only the exact browser origin `https://artist251w-collab.github.io` (not a project path). Other/missing/null origins are rejected. This is a CORS/origin restriction, **not authentication**: non-browser clients can spoof Origin. Keep billing disabled, monitor usage, and consider additional abuse controls before a large public launch. Free-plan availability and limits are controlled by Cloudflare; all five modes share the same allowance.
+
+- Model: `@cf/meta/llama-3.2-3b-instruct`, via the built-in AI binding; no vendor key or stored conversation.
+- Contract: `GET /api/assistant/status` → `{mode:"ai"}` when the binding exists (not proof inference succeeds); `POST /api/assistant` with `{messages, agent}` → `{reply}`. The UI keeps at most six messages, and the Worker independently retains the last six, validates 1–500 characters per message, caps request bodies at 16 KiB and limits output to 160 tokens / 500 characters.
+- Modes: **Atlas** (general), **Forge** (code), **Sage** (study), **Muse** (creative), **Orbit** (portfolio). These are prompt modes, not five independent services or autonomous agents. Switching modes resets model context and cancels pending replies. The separate floating chat uses general mode.
+- Daily free-limit failures show a friendly message with the 00:00 UTC reset and local guide fallback. Other network/model errors also fall back. Typed content is sent to Cloudflare only in AI mode; avoid sensitive information.
+- Microphone remains explicit and browser-controlled; speech recognition may use the browser vendor's online service. Browser-spoken replies prefer a known male-labelled English voice when installed, with a shared voice picker in Talk Lounge. Voice availability/gender depends on the device; a male voice cannot be installed or guaranteed by this page.
+- The upper navigation and hero now have **Talk to Robot** actions. Touch/click the hero robot or companion to pause movement; conversation stays usable. Only **Resume Robot** starts motion again. The creator name **Anuj Kumar Pandey** is bold.
+
+Worker/client/voice unit tests (no network/account needed): `node --test tests/test_worker.mjs`. Cloudflare inference/deployment and physical microphone/voice quality require testing in your own account/device.
 
 ## Video entry screen
 
@@ -84,8 +109,8 @@ The decorative corner/edge 3D shapes, their sensors and their motion control hav
 Open **Talk to the AI Companion** below the hero photograph, or the **Open Talk Lounge** feature card at `#voice-companion`. This is a separate right-hand modal slide—not part of the main robot photograph or a seventh math game. Native dialog semantics trap focus; Escape, backdrop and Close dismiss it and restore focus to its opener. The layout is responsive and its slide animation respects reduced motion.
 
 - The default **Local Guide** uses the existing portfolio knowledge. It answers questions about Anuj, skills, projects, games and contact details without sending messages anywhere. It is not a general-purpose AI or a real person.
-- Opening the panel checks the same-origin `/api/assistant/status` endpoint, without sending conversation text. **Connect AI** is an explicit opt-in to the configured server-side AI gateway. When configured, questions and bounded conversation history are sent via relative `POST /api/assistant`. General educational/everyday questions are supported by the server prompt; replies remain fallible and are labeled **AI companion**.
-- **No live AI provider credentials are installed.** The current preview correctly shows the local guide. To enable general AI answers, follow the server-only configuration steps below using `.env`; never put an AI secret in the webpage or chat. The live provider path has been tested with stubbed responses only.
+- Opening the panel checks the configured Worker’s `/api/assistant/status` endpoint, without sending conversation text (no request when the URL is blank). **Connect AI** is an explicit opt-in to send questions. In AI mode, questions and bounded conversation history are sent to that Worker’s `POST /api/assistant`. General educational/everyday questions are supported by the server prompt; replies remain fallible and are labeled **AI companion**.
+- **No live Worker has been deployed.** The current preview correctly shows the local guide. Follow the phone-friendly Worker setup linked above to activate AI; no API key is needed. The provider path has been tested with stubbed responses only.
 - Failures, missing configuration and timeouts explicitly switch to local mode, never silently pretend to be AI. Only one reply is active at a time; Stop, panel close, clearing or hiding the page cancels pending requests. Clear Conversation clears page memory, not provider-held records. Inputs/replies are plain text, with a bounded log/history.
 - The entry action enables shared sound effects and robot speech synthesis. **Use Microphone** separately requests one question through browser speech recognition, then sends the recognized question to the selected local/AI mode. Microphone permission is requested only after tapping it; recognition is single-shot and time-limited. Close/Stop/master mute/hidden tab stop listening. Volume and Stop controls remain available; the old modal sound toggle is no longer shown.
 - Browser recognition may process audio remotely; speech voices may be local or online. This site does not record or store microphone audio. AI-mode text is sent to the configured provider. Typing always remains available if recognition is unsupported or denied. Real-device voice quality and permissions have not been verified; voice tests use mocks.
@@ -107,23 +132,18 @@ The current refresh passed **83 video/portfolio browser checks + 46 robot/audio 
 
 ## Anuj's conversational guide
 
-Open the floating **Ask Anuj's guide** button, the hero guide link, or the guide feature card. You can ask about Anuj, developing skills, learning projects, education, internships, contact details, CV availability, privacy, and the six math games. It can also calculate simple two-number arithmetic without `eval`. Suggested questions, relevant section links, a clear-conversation action, and keyboard-friendly controls are included.
+Open the floating **AI Chat · THRYVONIX** button, the hero guide link, or the guide feature card. You can ask about Anuj, developing skills, learning projects, education, internships, contact details, CV availability, privacy, and the six math games. It can also calculate simple two-number arithmetic without `eval`. Suggested questions, relevant section links, a clear-conversation action, and keyboard-friendly controls are included.
 
 There are two clearly labeled modes:
 
 - **Local guide · no AI connected** (default): uses written portfolio knowledge and simple intent matching, **not an AI model**. No question is sent to an AI service. Conversation lives only in page memory and is not saved to localStorage or a database. Unsupported questions get an honest scope explanation.
-- **AI mode · service configured** / **AI connected · can make mistakes**: the optional server relays the recent conversation to your configured AI service. Replies are rendered as plain text. If the service fails, the guide explicitly falls back to local mode. The server is read-only with respect to the portfolio: it cannot send email, book meetings, change files, or act as Anuj.
+- **AI mode · service configured** / **AI connected · can make mistakes**: the Cloudflare Worker relays the recent conversation to Workers AI. Replies are rendered as plain text. If the service fails, the guide explicitly falls back to local mode. The assistant is read-only with respect to the portfolio: it cannot send email, book meetings, change files, or act as Anuj.
 
-### Connect an AI service securely
+### Connect AI without API keys
 
-1. Copy `.env.example` to **`.env`** on the server.
-2. Set `AI_CHAT_URL` to the full **HTTPS** URL of an OpenAI-compatible chat-completions API, `AI_API_KEY` to its secret key, and `AI_MODEL` to a model identifier supported by that service. These settings are intentionally blank by default. Environment variables can be used instead of `.env`.
-3. Restart `python3 server.py --port 3000`.
-4. Open the guide. Refresh the page and open the guide. The header says **AI mode · service configured** when configuration is present, and **AI connected** after a successful reply. A failed request explicitly falls back to the local guide.
+Follow **[worker/README.md](worker/README.md)**. Both panels use the one `AI_API_URL` setting, the AI binding and limits documented above. The floating panel checks status when opened and labels local/AI mode before you send. Its separate read-aloud toggle uses the same installed voice preference as Talk Lounge.
 
-Do not paste secret AI keys into chat, `index.html`, or Git. `.env` is ignored and blocked by the server. The existing Firebase web configuration is public client configuration and is unrelated to this secret AI key.
-
-The gateway validates message shape and lengths, accepts same-origin requests, bounds response size and timeouts, rejects upstream redirects, limits concurrent AI requests, and applies an in-memory rate limit (12 per minute per peer IP, at least 1.5 seconds apart). It does not log conversation bodies or secrets and returns generic upstream errors. Static directory listings and private/source paths are blocked. For a public production deployment, add a trusted reverse proxy with TLS, stronger abuse protection or authentication, provider spend caps, and monitoring. The built-in server is intended for this preview or lightweight personal use, not a substitute for production infrastructure. Behind a proxy, peer-based limits may be shared by visitors; enforce visitor limits at the trusted proxy rather than trusting arbitrary forwarded headers.
+The legacy Python gateway and `.env.example` remain for historical tests/backward compatibility only. They are **not** the GitHub Pages AI connection and are not called by the current frontend. No paid/key-based service is required for the new setup. Never commit secrets or Cloudflare login state.
 
 **Privacy:** AI-mode messages are sent to the configured provider, whose retention/privacy policy applies. Clearing the guide removes the on-page conversation only, not provider records. Never share sensitive information. The guide and public Firebase room are separate features.
 
@@ -209,6 +229,17 @@ The refreshed design and guide are checked in browser tests, including local ans
 
 Browser checks cover all six games, complete quiz/sequence/memory rounds, Target 24 solution validity and real tile combinations, detective clues, timer expiry, local score persistence, sound controls, mobile overflow, gallery controls, missing CV behavior, blocked-storage fallbacks, and mocked Firebase chat safety. The supplied Firebase configuration is installed, but live backend connectivity has not been verified. Chat still requires an enabled Firestore database and deployed security rules in the Firebase console. The optional production build also passes.
 
+## Worker integration tests
+
+With the local preview running and Playwright installed:
+
+```sh
+npm run test:worker
+npm run test:worker-browser
+```
+
+19 unit tests cover exact origins/preflights, bounds, server-owned prompts, quota errors, safe transport and voice selection. 22 browser integration checks cover both panels, all five modes/context resets, quota fallbacks, preferred installed male voice, blank configuration, mobile layout and conversation while touch-paused. Worker responses and browser speech are mocked; these tests do not prove live Cloudflare quota, inference, microphone hardware or voice quality.
+
 ## Server regression tests
 
 ```sh
@@ -240,7 +271,7 @@ npm run test:robot3d
 
 The 46-check suite verifies the uploaded robot, removal of the ring, real camera-transform updates, pause, touch/keyboard sensor feedback, explicit sound enablement, UI synchronization, engine synthesis, master mute, the shared arcade context, persisted volume without persisted enablement, replay behavior, and mobile/reduced-motion layouts. It instruments Web Audio nodes and stubs browser speech synthesis; no live voice service is contacted. Screenshots stay in ignored `.arena/`.
 
-The 44-check `tests/test_robot_3d.mjs` suite verifies hero-photo restoration, a separate accessible slide, lazy WebGL companion preview/fallback, absence of corner shapes and controls, typed local answers, entry-enabled voice, speech-driven mouth state, microphone start/one-shot/error/mute handling, safe text rendering, reduced motion, and responsive widths. Configured-AI responses, provider failures and request cancellation are tested with intercepted same-origin requests. Browser speech recognition/synthesis are mocked; no real microphone, AI provider or external speech service is used.
+The 44-check `tests/test_robot_3d.mjs` suite verifies hero-photo restoration, a separate accessible slide, lazy WebGL companion preview/fallback, absence of corner shapes and controls, typed local answers, entry-enabled voice, speech-driven mouth state, microphone start/one-shot/error/mute handling, safe text rendering, reduced motion, and responsive widths. Configured-AI responses, provider failures and request cancellation are tested with intercepted Worker requests and an explicitly injected test URL. Browser speech recognition/synthesis are mocked; no real microphone, AI provider or external speech service is used.
 
 ## Site-health audit
 

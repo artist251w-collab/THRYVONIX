@@ -252,9 +252,7 @@ export function initInteractionAudio() {
     )
       return;
     const u = new SpeechSynthesisUtterance(text);
-    u.lang = "en-IN";
-    u.rate = 0.9;
-    u.pitch = 0.8;
+    window.thryvonixSpeech?.apply(u);
     u.volume = Math.min(0.5, volume);
     ownSpeech = u;
     u.onstart = () =>

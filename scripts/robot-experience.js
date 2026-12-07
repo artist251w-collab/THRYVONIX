@@ -67,8 +67,8 @@ export function initInteractiveExperience() {
     request();
   }
   motion.disabled = reduced.matches;
-  motion.addEventListener("click", () => {
-    paused = !paused;
+  function setPaused(next) {
+    paused = next;
     motion.setAttribute("aria-pressed", String(paused));
     motion.setAttribute(
       "aria-label",
@@ -81,7 +81,9 @@ export function initInteractiveExperience() {
       cancelAnimationFrame(frame);
       frame = 0;
     } else request();
-  });
+  }
+  motion.addEventListener("click", () => setPaused(!paused));
+  display.addEventListener("click", () => setPaused(true));
   display.addEventListener("pointermove", (e) => {
     if (!allowed()) return;
     const r = display.getBoundingClientRect();
