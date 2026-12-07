@@ -26,7 +26,7 @@ const ok = (value, message) => {
   assert(value, message);
   checks++;
 };
-async function make(options = {}, noWebGL = false) {
+async function make(options = {}, noWebGL = false, configured = false) {
   const p = await browser.newPage(options);
   p.on("pageerror", (e) => errors.push(e.message));
   await p.route("https://files.catbox.moe/*.mp4", (r) => r.abort("failed"));
@@ -88,6 +88,18 @@ async function make(options = {}, noWebGL = false) {
       body: JSON.stringify({ mode: "local" }),
     }),
   );
+  if (configured)
+    await p.route("**/*", async (route) => {
+      if (!route.request().isNavigationRequest()) return route.fallback();
+      const response = await route.fetch();
+      await route.fulfill({
+        response,
+        body: (await response.text()).replace(
+          'const AI_API_URL = "";',
+          'const AI_API_URL = "https://test-worker.workers.dev";',
+        ),
+      });
+    });
   await p.goto(process.env.PORTFOLIO_TEST_URL || "http://localhost:3000");
   await p.locator("#intro-skip").click();
   await p.locator("#intro").waitFor({ state: "hidden" });
@@ -138,8 +150,9 @@ try {
     "No microphone on load",
   );
   ok(
-    (await p.evaluate(() => robotTest.spoken.length)) === 0,
-    "No speech on load",
+    (await p.evaluate(() => robotTest.spoken.join(""))) ===
+      "Welcome to THRYVONIX.",
+    "Entry speaks the site welcome",
   );
   await p.locator("#robot-ai-connect").click();
   await p.waitForFunction(() =>
@@ -158,7 +171,7 @@ try {
     "Robot uses existing local portfolio knowledge",
   );
   ok(
-    (await p.evaluate(() => robotTest.spoken.length)) === 1,
+    (await p.evaluate(() => robotTest.spoken.length)) === 2,
     "Entry-enabled voice reads typed replies",
   );
   ok(
@@ -168,7 +181,7 @@ try {
   );
   await p.locator('[data-robot-prompt="Hello"]').click();
   ok(
-    (await p.evaluate(() => robotTest.spoken.length)) === 2,
+    (await p.evaluate(() => robotTest.spoken.length)) === 3,
     "Robot speaks next response",
   );
   ok(
@@ -311,7 +324,7 @@ try {
     "No WebGL conversation still works",
   );
   await f.close();
-  const ai = await make();
+  const ai = await make({}, false, true);
   let calls = 0,
     payload;
   await ai.route("**/api/assistant/status", (r) =>
@@ -352,7 +365,7 @@ try {
   ok(
     calls === 1 &&
       payload.messages.at(-1).content === "Why does a rainbow appear?",
-    "General question sent to relative AI endpoint",
+    "General question sent to configured Worker endpoint",
   );
   ok(
     (await ai.locator("#robot-dialogue").textContent()).includes(

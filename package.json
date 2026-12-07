@@ -15,7 +15,10 @@
     "test:robot": "node tests/test_robot_audio.mjs",
     "test:robot3d": "node tests/test_robot_3d.mjs",
     "test:health": "node tests/test_site_health.mjs",
-    "test:entry": "node tests/test_entry_display.mjs"
+    "test:entry": "node tests/test_entry_display.mjs",
+    "test:worker": "node --test tests/test_worker.mjs",
+    "test:worker-browser": "node tests/test_worker_browser.mjs",
+    "test:welcome": "node tests/test_welcome.mjs"
   },
   "dependencies": {
     "gsap": "^3.14.2",

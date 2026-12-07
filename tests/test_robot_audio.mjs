@@ -224,7 +224,10 @@ try {
   ok((await counts()).starts === prior, "Muted engine silent");
   await p.locator("[data-robot-zone=core]").click();
   ok((await counts()).starts === prior, "Muted robot silent");
-  ok((await counts()).speech.length === 1, "Muted robot does not speak");
+  ok(
+    (await counts()).speech.length === 2,
+    "Muted robot does not speak after entry greeting",
+  );
   await p.locator("#sound-toggle").evaluate((b) => b.click());
   await p.waitForTimeout(200);
   ok(

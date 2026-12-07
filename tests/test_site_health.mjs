@@ -164,7 +164,7 @@ try {
     (await p.locator("#menu-toggle").getAttribute("aria-expanded")) === "false",
     "Mobile navigation closes on selection",
   );
-  await p.locator("[data-open-robot-slide]").first().click();
+  await p.locator(".upper-robot-talk").click();
   ok(
     await p.locator("#robot-slide").evaluate((n) => n.open),
     "Talk Lounge opens on mobile",

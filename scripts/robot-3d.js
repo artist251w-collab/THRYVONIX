@@ -367,8 +367,22 @@ export function initRobot3D(audio) {
   display.addEventListener("pointerleave", () => {
     targetX = targetY = 0;
   });
+  function pauseOnTouch() {
+    paused = true;
+    const button = document.querySelector("#companion-motion");
+    button.setAttribute("aria-pressed", "true");
+    button.textContent = "RESUME ROBOT";
+    button.setAttribute("aria-label", "Resume companion animation");
+    if (frame) {
+      cancelAnimationFrame(frame);
+      frame = 0;
+    }
+    document.querySelector("#companion-sensor-status").textContent =
+      "Robot motion paused. You can keep talking; use Resume Robot to move again.";
+  }
   const raycaster = new THREE.Raycaster();
   document.querySelector("#robot-3d-canvas").addEventListener("click", (e) => {
+    pauseOnTouch();
     if (!renderer) return;
     const r = display.getBoundingClientRect();
     raycaster.setFromCamera(
@@ -386,6 +400,7 @@ export function initRobot3D(audio) {
   });
   lab.querySelectorAll("[data-companion-zone]").forEach((b) =>
     b.addEventListener("click", () => {
+      pauseOnTouch();
       flash = 2.6;
       audio.sensor(b.dataset.companionZone);
       document.querySelector("#companion-sensor-status").textContent =
@@ -503,7 +518,8 @@ export function initRobotConversation(audio) {
     history = [],
     pending,
     availability,
-    requestVersion = 0;
+    requestVersion = 0,
+    selectedAgent = "general";
   function updateMode(note = "") {
     badge.textContent = aiMode ? "AI CONNECTED" : "LOCAL GUIDE";
     aiButton.textContent = aiMode ? "USE LOCAL GUIDE" : "CONNECT AI";
@@ -536,12 +552,7 @@ export function initRobotConversation(audio) {
     const timer = setTimeout(() => controller.abort(), 6000);
     aiButton.disabled = true;
     try {
-      const response = await fetch("/api/assistant/status", {
-        cache: "no-store",
-        signal: controller.signal,
-      });
-      if (!response.ok) throw new Error("unavailable");
-      const data = await response.json();
+      const data = await window.thryvonixAI.status(controller.signal);
       if (!dialog.open || availability !== controller) return;
       if (data.mode === "ai") {
         if (connect) {
@@ -556,7 +567,7 @@ export function initRobotConversation(audio) {
       } else {
         aiMode = false;
         updateMode(
-          "AI service is not configured. You can still talk with the local portfolio guide.",
+          "AI service is not configured: deploy the Cloudflare Worker and set AI_API_URL in index.html. Local portfolio answers and browser voice still work.",
         );
       }
     } catch {
@@ -582,6 +593,29 @@ export function initRobotConversation(audio) {
       updateMode();
     } else checkService(true);
   });
+  const agents = {
+    general: "Atlas answers general questions.",
+    code: "Forge helps with code and debugging.",
+    study: "Sage explains study topics and math.",
+    creative: "Muse helps with writing and ideas.",
+    portfolio: "Orbit explains THRYVONIX and Anuj’s work.",
+  };
+  document.querySelectorAll("[data-ai-agent]").forEach((button) =>
+    button.addEventListener("click", () => {
+      cancelPending();
+      audio.stopSpeech();
+      stopListening();
+      history = [];
+      selectedAgent = button.dataset.aiAgent;
+      document
+        .querySelectorAll("[data-ai-agent]")
+        .forEach((b) => b.setAttribute("aria-pressed", String(b === button)));
+      document.querySelector("#agent-description").textContent =
+        agents[selectedAgent] + " Five modes share one model and allowance.";
+      status.textContent =
+        "Assistant changed. Conversation context reset; visible messages remain until cleared.";
+    }),
+  );
   const append = (role, text) => {
     const p = document.createElement("p"),
       b = document.createElement("strong");
@@ -607,7 +641,7 @@ export function initRobotConversation(audio) {
     return response;
   }
   async function reply(question) {
-    question = question.trim().slice(0, 1200);
+    question = question.trim().slice(0, 500);
     if (!question || !dialog.open) return;
     if (busy) {
       status.textContent = "Please wait for the current reply, or press Stop.";
@@ -629,40 +663,37 @@ export function initRobotConversation(audio) {
         const messages = [
           ...history,
           { role: "user", content: question },
-        ].slice(-11);
+        ].slice(-6);
         if (messages[0]?.role === "assistant") messages.shift();
         try {
-          const result = await fetch("/api/assistant", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
+          response = await window.thryvonixAI.chat(messages, {
             signal: controller.signal,
-            body: JSON.stringify({ messages }),
+            agent: selectedAgent,
           });
-          const data = await result.json();
-          if (
-            !result.ok ||
-            typeof data.reply !== "string" ||
-            !data.reply.trim()
-          )
-            throw new Error("unavailable");
           if (version !== requestVersion || !dialog.open) return;
-          response = data.reply.trim().slice(0, 4000);
           history = [
             ...messages,
-            { role: "assistant", content: response.slice(0, 1200) },
-          ].slice(-10);
+            { role: "assistant", content: response.slice(0, 500) },
+          ].slice(-6);
         } finally {
           clearTimeout(timer);
         }
       } else response = localAnswer(question);
-    } catch {
+    } catch (error) {
       if (version !== requestVersion || !dialog.open) return;
       aiMode = false;
       history = [];
-      updateMode("AI could not answer. Switched to the local portfolio guide.");
+      updateMode(
+        error.code === "free_limit_reached"
+          ? error.message
+          : "AI could not answer. Switched to the local portfolio guide.",
+      );
       role = "Local guide";
       response =
-        "The AI service is unavailable right now. Here is a local portfolio response instead:\n\n" +
+        (error.code === "free_limit_reached"
+          ? error.message
+          : "The AI service is unavailable right now. Here is a local portfolio response instead:") +
+        "\n\n" +
         localAnswer(question);
     } finally {
       if (version === requestVersion) {
@@ -673,10 +704,9 @@ export function initRobotConversation(audio) {
     if (version !== requestVersion || !dialog.open) return;
     append(role, response);
     audio.speak(response);
-    status.textContent =
-      audio.enabled && audio.voiceEnabled
-        ? "Reply ready. Voice playback depends on your browser."
-        : "Reply ready. Sound may be blocked by your browser; check the volume or restart the experience.";
+    status.textContent = audio.voiceEnabled
+      ? "Reply ready. Voice playback depends on your browser."
+      : "Reply ready. Sound may be blocked by your browser; check the volume or restart the experience.";
   }
   form.addEventListener("submit", (e) => {
     e.preventDefault();
@@ -688,9 +718,22 @@ export function initRobotConversation(audio) {
     .forEach((b) =>
       b.addEventListener("click", () => reply(b.dataset.robotPrompt)),
     );
+  const testVoice = document.querySelector("#robot-test-voice");
+  testVoice.disabled = !(
+    window.speechSynthesis && window.SpeechSynthesisUtterance
+  );
+  testVoice.addEventListener("click", async () => {
+    await audio.enableVoice();
+    audio.stopSpeech();
+    audio.speak("Welcome to THRYVONIX. Your browser voice is ready.");
+    status.textContent =
+      audio.volume === 0
+        ? "Volume is zero. Increase Voice & sound volume, then tap Test Voice again."
+        : "Voice test requested. If silent, check device media volume and browser sound permissions. No AI connection is needed.";
+  });
   voice.disabled = !(window.speechSynthesis && window.SpeechSynthesisUtterance);
   voice.addEventListener("click", async () => {
-    if (audio.enabled && audio.voiceEnabled) {
+    if (audio.voiceEnabled) {
       document.querySelector("#robot-voice").click();
       voice.textContent = "ENABLE ROBOT VOICE";
       voice.setAttribute("aria-pressed", "false");
@@ -699,20 +742,16 @@ export function initRobotConversation(audio) {
       return;
     }
     await audio.enableVoice();
-    voice.textContent =
-      audio.enabled && audio.voiceEnabled
-        ? "ROBOT VOICE ON"
-        : "ENABLE ROBOT VOICE";
-    voice.setAttribute(
-      "aria-pressed",
-      String(audio.enabled && audio.voiceEnabled),
-    );
-    status.textContent = audio.enabled
+    voice.textContent = audio.voiceEnabled
+      ? "ROBOT VOICE ON"
+      : "ENABLE ROBOT VOICE";
+    voice.setAttribute("aria-pressed", String(audio.voiceEnabled));
+    status.textContent = audio.voiceEnabled
       ? "Voice enabled. Ask a question or touch a sensor."
       : "Audio is unavailable. You can still type to the robot.";
   });
   addEventListener("sensory:change", () => {
-    const on = audio.enabled && audio.voiceEnabled;
+    const on = audio.voiceEnabled;
     voice.textContent = on ? "ROBOT VOICE ON" : "ENABLE ROBOT VOICE";
     voice.setAttribute("aria-pressed", String(on));
   });

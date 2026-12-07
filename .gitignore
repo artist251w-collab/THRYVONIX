@@ -34,3 +34,8 @@ pnpm-debug.log*
 __pycache__/
 *.py[cod]
 .arena/
+
+# Cloudflare local deployment state (never commit authentication/state)
+.wrangler/
+.dev.vars
+.dev.vars.*
