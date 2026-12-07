@@ -1,6 +1,14 @@
-# Anuj Kumar Pandey — portfolio + Math Arcade
+# THRYVONIX — Play · Explore · Conquer
 
-A cinematic portfolio with a black-and-blood-red theme, a linked video introduction, the supplied interactive robot photograph and a separate voice/text Talk Lounge, custom AP monogram, six interactive math games, and a conversational guide. All website HTML, CSS, JavaScript, illustrations, and icons remain in **`index.html`**. No build or installation is required to open the deployed page. Three.js and GSAP are bundled inline; the introduction and background videos are hosted externally at the user-provided URL. No runtime script CDN, external font, game library, or external 3D asset is needed. The optional **`server.py`** adds a secure, server-side AI connection without putting secret API keys in the browser.
+A cinematic portfolio with a black-and-blood-red theme, a linked video introduction, the supplied interactive robot photograph and a separate voice/text Talk Lounge, the supplied THRYVONIX emblem, six interactive math games, and a conversational guide. All website HTML, CSS, JavaScript, illustrations, and icons remain in **`index.html`**. No build or installation is required to open the deployed page. Three.js and GSAP are bundled inline; the introduction and background videos are hosted externally at the user-provided URL. No runtime script CDN, external font, game library, or external 3D asset is needed. The optional **`server.py`** adds a secure, server-side AI connection without putting secret API keys in the browser.
+
+
+## Brand and repository
+
+- GitHub repository: **[artist251w-collab/THRYVONIX](https://github.com/artist251w-collab/THRYVONIX)**. The repository name was verified through GitHub; this workspace’s origin URL now points to that canonical name.
+- The site title, metadata, header/footer wordmark, opening gate, intro mark and guide use **THRYVONIX**. Anuj Kumar Pandey remains the creator/profile identity, not the site’s previous studio branding.
+- The red emblem was cropped from the upper-left logo in the supplied `file_0000000041d08211b3b81c61ab6ae880.png` reference and its near-black surround made transparent. It is the supplied raster artwork, not a generated substitute or claimed high-resolution vector. The poster’s dragons, navigation and promotional claims are not functional site features and were not copied as if they were.
+- `scripts/embed-cinematic.mjs` embeds the shared logo and favicon, so standalone HTML/static builds do not require external logo downloads. The site’s existing photos, six games, voice lounge, video entry and sound/display fallbacks remain intact.
 
 ## Open the site
 
@@ -65,7 +73,7 @@ The embed script includes `assets/midnight-car.jpg`, `assets/robot-lab.jpg`, `as
 
 The supplied **robot photograph** is restored in the main hero, embedded from `assets/robot-lab.jpg`. The new attachment is retained there. It keeps its pointer/camera motion, scan overlay, pause control and Vision/Core/Servo touch sensors. This is an animated photograph, not an independently articulated reconstruction of the pictured robot.
 
-The original procedural 3D companion **AP–01** has moved out of the hero. It is an optional, collapsed **Explore the 3D Companion** preview inside the separate Talk Lounge. Opening that preview lazily creates its WebGL renderer. Head/arm movement, reflective materials, touch sensors, speech-mouth indication and photograph fallback remain available. Animation suspends when the preview/panel closes, the page is hidden, or reduced motion is enabled. This is genuine geometry, not a film-quality photorealistic asset.
+The original procedural 3D companion **TX–01** has moved out of the hero. It is an optional, collapsed **Explore the 3D Companion** preview inside the separate Talk Lounge. Opening that preview lazily creates its WebGL renderer. Head/arm movement, reflective materials, touch sensors, speech-mouth indication and photograph fallback remain available. Animation suspends when the preview/panel closes, the page is hidden, or reduced motion is enabled. This is genuine geometry, not a film-quality photorealistic asset.
 
 ### Page edges
 
@@ -93,9 +101,9 @@ The Start Experience (or explicit Skip) action enables effects and robot voice o
 - Muting stops sensory oscillators, engine/noise buffers, ambient tones, and robot-owned speech. Arcade tones now share this audio system and follow entry-enabled sound; the retained internal mute API resets game sound too. The guide's separately enabled read-aloud still has its own control.
 - Hidden tabs and page exit stop active sensory sounds. The sound console is inert/hidden behind the intro, and settings are keyboard accessible. Effects are optional; unsupported audio or speech never blocks the site.
 
-Implementation sources: `scripts/robot-3d.js`, `scripts/robot-experience.js` and `scripts/interaction-audio.js`, bundled with the existing Three.js/GSAP runtime by `npm run build:cinematic`. No external sound files, voice API keys or new tracking endpoints are added. Optional browser microphone input is described above. The AP monogram remains inline, with a reusable vector copy at `assets/anuj-monogram.svg`.
+Implementation sources: `scripts/robot-3d.js`, `scripts/robot-experience.js` and `scripts/interaction-audio.js`, bundled with the existing Three.js/GSAP runtime by `npm run build:cinematic`. No external sound files, voice API keys or new tracking endpoints are added. Optional browser microphone input is described above. The supplied THRYVONIX emblem is embedded inline and retained as `assets/thryvonix-emblem.png`, with a square browser icon at `assets/thryvonix-favicon.png`. The older AP asset is no longer used as site branding; AP initials remain only as the owner portrait fallback.
 
-The current refresh passed **83 video/portfolio browser checks + 46 robot/audio browser checks + 44 focused 3D/conversation checks + 27 site-health checks + 37 entry/display checks**, including real fixture-video playback/end/pause/resume, autoplay-blocked recovery, source failure/retry, non-destructive loading/buffering delays, mute synchronization, media release, image motion, silent sensory startup, optional mocked speech, keyboard sensors, shared arcade audio, replay focus/inert state, reduced motion, no-WebGL fallback, and 320–1920px overflow checks. These are browser/emulated-viewport tests, not physical Android benchmarks or subjective audio-quality listening tests. The supplied profile photograph is now installed; a CV is still optional and has not been fabricated.
+The current refresh passed **83 video/portfolio browser checks + 46 robot/audio browser checks + 44 focused 3D/conversation checks + 32 site-health checks + 37 entry/display checks**, including real fixture-video playback/end/pause/resume, autoplay-blocked recovery, source failure/retry, non-destructive loading/buffering delays, mute synchronization, media release, image motion, silent sensory startup, optional mocked speech, keyboard sensors, shared arcade audio, replay focus/inert state, reduced motion, no-WebGL fallback, and 320–1920px overflow checks. These are browser/emulated-viewport tests, not physical Android benchmarks or subjective audio-quality listening tests. The supplied profile photograph is now installed; a CV is still optional and has not been fabricated.
 
 ## Anuj's conversational guide
 
@@ -240,7 +248,7 @@ The 44-check `tests/test_robot_3d.mjs` suite verifies hero-photo restoration, a 
 npm run test:health
 ```
 
-The 27-check audit covers entry for new visitors/reloads, top-of-page landing after refresh, portrait/full-photo decoding and focus, duplicate IDs, internal anchors, no phone links, mobile navigation/slide sizing, responsive widths, blocked storage, and readable no-JavaScript fallback. Existing suites also cover all six game launchers, guide and audio interactions. These checks do not establish live Catbox/Firebase/AI availability or physical-device microphone behavior.
+The 32-check audit covers entry for new visitors/reloads, top-of-page landing after refresh, portrait/full-photo decoding and focus, duplicate IDs, internal anchors, no phone links, mobile navigation/slide sizing, responsive widths, blocked storage, and readable no-JavaScript fallback. Existing suites also cover all six game launchers, guide and audio interactions. These checks do not establish live Catbox/Firebase/AI availability or physical-device microphone behavior.
 
 ## Entry/display regression checks
 

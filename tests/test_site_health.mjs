@@ -44,6 +44,38 @@ async function enter(p) {
 }
 try {
   const p = await make({ viewport: { width: 1440, height: 1000 } });
+  ok((await p.title()).startsWith("THRYVONIX"), "Site title uses THRYVONIX");
+  ok(
+    (await p.locator("body > header .brand-name").textContent()) ===
+      "THRYVONIX",
+    "Navigation uses THRYVONIX, not old studio brand",
+  );
+  await p.waitForFunction(() =>
+    [...document.querySelectorAll("[data-brand-logo]")].every(
+      (n) => n.complete && n.naturalWidth > 0,
+    ),
+  );
+  ok(
+    await p
+      .locator("[data-brand-logo]")
+      .evaluateAll(
+        (nodes) =>
+          nodes.length === 4 &&
+          nodes.every((n) => n.src.startsWith("data:image/png;base64,")),
+      ),
+    "All four supplied logo placements are embedded and decode",
+  );
+  ok(
+    (await p.locator('link[rel="icon"]').getAttribute("href")).startsWith(
+      "data:image/png;base64,",
+    ),
+    "Supplied emblem is also the browser icon",
+  );
+  ok(
+    (await p.locator("footer .brand-name").textContent()) === "THRYVONIX",
+    "Footer shares the same brand",
+  );
+
   ok(
     await p.locator("#intro").isVisible(),
     "Entrance visible to a fresh visitor",
@@ -59,6 +91,7 @@ try {
     "Boot screen released once entry is ready",
   );
   await enter(p);
+  await p.screenshot({ path: ".arena/thryvonix-home.png" });
   ok(
     await p
       .locator("#portrait")
@@ -137,21 +170,19 @@ try {
     "Talk Lounge opens on mobile",
   );
   await p.waitForTimeout(500);
-  const slideMetrics = await p
-    .locator("#robot-slide")
-    .evaluate((n) => ({
-      width: n.clientWidth,
-      scroll: n.scrollWidth,
-      items: [...n.querySelectorAll("*")]
-        .filter((e) => e.getBoundingClientRect().right > innerWidth + 1)
-        .map((e) => ({
-          tag: e.tagName,
-          id: e.id,
-          cls: e.className,
-          width: e.getBoundingClientRect().width,
-          right: e.getBoundingClientRect().right,
-        })),
-    }));
+  const slideMetrics = await p.locator("#robot-slide").evaluate((n) => ({
+    width: n.clientWidth,
+    scroll: n.scrollWidth,
+    items: [...n.querySelectorAll("*")]
+      .filter((e) => e.getBoundingClientRect().right > innerWidth + 1)
+      .map((e) => ({
+        tag: e.tagName,
+        id: e.id,
+        cls: e.className,
+        width: e.getBoundingClientRect().width,
+        right: e.getBoundingClientRect().right,
+      })),
+  }));
   if (slideMetrics.scroll > slideMetrics.width + 1) {
     console.log(slideMetrics);
     await p.screenshot({ path: ".arena/mobile-slide-overflow.png" });

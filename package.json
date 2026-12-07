@@ -1,9 +1,9 @@
 {
-  "name": "anuj-pandey-portfolio",
+  "name": "thryvonix",
   "private": true,
   "version": "1.0.0",
   "type": "module",
-  "description": "Single-file personal portfolio for Anuj Kumar Pandey",
+  "description": "THRYVONIX \u2014 creative portfolio, Math Arcade and voice-enabled Talk Lounge",
   "scripts": {
     "dev": "python3 server.py --port 3000",
     "build": "tsc -b && vite build",
