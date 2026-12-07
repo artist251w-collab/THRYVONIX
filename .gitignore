@@ -29,3 +29,8 @@ pnpm-debug.log*
 .env
 .env.*
 !.env.example
+
+# Python server / local tool artifacts
+__pycache__/
+*.py[cod]
+.arena/
