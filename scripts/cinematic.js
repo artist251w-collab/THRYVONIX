@@ -38,6 +38,8 @@ initRobotConversation(sensory);
       "body > header, main, body > footer, #guide-launcher, #portfolio-guide, #arcade, #lightbox, #sensory-console, #background-motion, #robot-slide, #display-mode",
     ),
   ];
+  let welcomeSpoken = false;
+  let entrySoundReady = Promise.resolve();
   let mode = "intro",
     ready = false,
     manualPause = false,
@@ -236,12 +238,12 @@ initRobotConversation(sensory);
     if (mode !== "intro") return;
     gate.hidden = true;
     displayMode.request();
-    sensory.enableSound();
+    entrySoundReady = sensory.enableSound();
     attemptPlayback(true);
     skip.focus({ preventScroll: true });
   });
   play.addEventListener("click", () => {
-    sensory.enableSound();
+    entrySoundReady = sensory.enableSound();
     attemptPlayback(true);
   });
   pause.addEventListener("click", () => {
@@ -414,7 +416,7 @@ initRobotConversation(sensory);
     if (mode !== "intro") return;
     mode = "transition";
     gate.hidden = true;
-    if (!sensory.enabled) sensory.enableSound();
+    if (!sensory.enabled) entrySoundReady = sensory.enableSound();
     releaseVideo();
     sensory.stopAmbient();
     intro.classList.add("cinema-exiting");
@@ -434,6 +436,17 @@ initRobotConversation(sensory);
       lastFrame = 0;
       requestFrame();
       window.dispatchEvent(new Event("cinematic:exit"));
+      // One greeting per page visit, after the film is released and home is visible.
+      // Wait for gesture-enabled audio, including the immediate reduced-motion exit.
+      if (!welcomeSpoken) {
+        welcomeSpoken = true;
+        Promise.resolve(entrySoundReady)
+          .then(() => {
+            if (mode === "main" && !document.hidden)
+              sensory.speak("Welcome to THRYVONIX.");
+          })
+          .catch(() => {}); // Unsupported/blocked speech must never block entry.
+      }
       (returnFocus?.isConnected
         ? returnFocus
         : document.querySelector("body > header .logo")

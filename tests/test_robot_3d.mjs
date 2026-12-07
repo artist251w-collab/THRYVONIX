@@ -150,8 +150,9 @@ try {
     "No microphone on load",
   );
   ok(
-    (await p.evaluate(() => robotTest.spoken.length)) === 0,
-    "No speech on load",
+    (await p.evaluate(() => robotTest.spoken.join(""))) ===
+      "Welcome to THRYVONIX.",
+    "Entry speaks the site welcome",
   );
   await p.locator("#robot-ai-connect").click();
   await p.waitForFunction(() =>
@@ -170,7 +171,7 @@ try {
     "Robot uses existing local portfolio knowledge",
   );
   ok(
-    (await p.evaluate(() => robotTest.spoken.length)) === 1,
+    (await p.evaluate(() => robotTest.spoken.length)) === 2,
     "Entry-enabled voice reads typed replies",
   );
   ok(
@@ -180,7 +181,7 @@ try {
   );
   await p.locator('[data-robot-prompt="Hello"]').click();
   ok(
-    (await p.evaluate(() => robotTest.spoken.length)) === 2,
+    (await p.evaluate(() => robotTest.spoken.length)) === 3,
     "Robot speaks next response",
   );
   ok(
