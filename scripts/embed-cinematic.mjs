@@ -17,6 +17,21 @@ const photograph = await readFile("assets/midnight-car.jpg");
 const robot = await readFile("assets/robot-lab.jpg");
 const profile = await readFile("assets/profile.jpg");
 const avatar = await readFile("assets/profile-avatar.jpg");
+const brandLogo =
+  "data:image/png;base64," +
+  (await readFile("assets/thryvonix-emblem.png")).toString("base64");
+const brandIcon =
+  "data:image/png;base64," +
+  (await readFile("assets/thryvonix-favicon.png")).toString("base64");
+html = html.replace(
+  /(<img\b[^>]*\bdata-brand-logo[^>]*\bsrc=")[^"]*(")/g,
+  (_, a, b) => a + brandLogo + b,
+);
+html = html.replace(
+  /(<link\s+rel="icon"\s+href=")[^"]*("\s*\/>)/,
+  (_, a, b) => a + brandIcon + b,
+);
+
 const uri = (data) => "data:image/jpeg;base64," + data.toString("base64");
 html = html.replace(
   /(<img\b[^>]*\bid="portrait"[^>]*\bsrc=")[^"]*(")/,
